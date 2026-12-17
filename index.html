@@ -6,13 +6,181 @@
   <meta name="theme-color" content="#07111e" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>FURIOUS DRIVE — 3D Racing</title>
-  <link rel="stylesheet" href="styles/game.css" />
+  <style>
+    :root { --bg-dark:#060e1a; --cyan:#38bdf8; --cyan-glow:rgba(56,189,248,0.45); --lime:#a3e635; --gold:#facc15; --red:#ef4444; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; margin:0; padding:0; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+    html, body { width:100%; height:100%; overflow:hidden; background:var(--bg-dark); color:var(--text); font-family:'Segoe UI',Roboto,system-ui,sans-serif; touch-action:none; }
+    #gameCanvas { position:fixed; inset:0; width:100%; height:100%; display:block; z-index:1; }
+    .screen { position:fixed; inset:0; z-index:10; display:none; pointer-events:none; }
+    .screen.active { display:flex; flex-direction:column; justify-content:space-between; }
+    .screen.active button, .screen.active aside, .screen.active nav, .screen.active header, .screen.active footer, .screen.active .garage-strip, .screen.active .cyber-body, .screen.active .race-modal.show { pointer-events:auto; }
+
+    .rotate-overlay { position:fixed; inset:0; z-index:999; background:rgba(5,10,20,0.96); display:none; align-items:center; justify-content:center; text-align:center; padding:24px; }
+    @media (orientation:portrait) { .rotate-overlay { display:flex; } }
+    .rotate-box { max-width:340px; background:#0d1b30; border:1px solid var(--cyan); border-radius:16px; padding:24px; box-shadow:0 0 30px var(--cyan-glow); }
+    .rotate-icon { font-size:44px; margin-bottom:10px; }
+    .rotate-box p { color:var(--muted); margin:8px 0 16px; font-size:14px; }
+
+    button { font-family:inherit; border:none; cursor:pointer; color:var(--text); }
+    .btn-lime { background:linear-gradient(135deg,#bef264,#65a30d); color:#091304; font-weight:800; padding:9px 16px; border-radius:8px; letter-spacing:0.6px; box-shadow:0 4px 14px rgba(132,204,22,0.4); }
+    .btn-cyan { background:linear-gradient(135deg,#38bdf8,#0284c7); color:#fff; font-weight:800; padding:9px 16px; border-radius:8px; }
+    .btn-dark { background:#1e293b; color:#e2e8f0; font-weight:700; padding:9px 16px; border-radius:8px; border:1px solid rgba(255,255,255,0.18); }
+    .full { width:100%; }
+
+    .top-bar { display:flex; align-items:center; justify-content:space-between; padding:clamp(6px,1.8dvh,12px) clamp(10px,2vw,22px); background:linear-gradient(180deg,rgba(4,10,20,0.85),transparent); }
+    .brand-cluster { display:flex; align-items:center; gap:10px; }
+    .logo-badge { width:36px; height:36px; border-radius:8px; background:linear-gradient(135deg,#38bdf8,#0369a1); display:grid; place-items:center; font-weight:900; font-style:italic; box-shadow:0 0 14px var(--cyan-glow); }
+    .game-title { font-weight:900; font-size:clamp(14px,2.2vw,18px); letter-spacing:1.5px; font-style:italic; }
+    .player-sub { font-size:11px; color:var(--cyan); font-weight:700; }
+    .top-right-cluster { display:flex; align-items:center; gap:8px; }
+    .stat-pill, .currency-pill { display:flex; align-items:center; gap:6px; background:rgba(10,22,42,0.88); border:1px solid rgba(255,255,255,0.16); padding:4px 10px; border-radius:8px; font-weight:800; font-size:13px; }
+    .coin-icon { width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:11px; }
+    .coin-icon.gc { background:#eab308; color:#1c1917; font-weight:900; }
+    .coin-icon.cc { background:transparent; font-size:13px; }
+    .plus-btn { width:20px; height:20px; border-radius:4px; background:var(--gold); color:#111; font-weight:900; line-height:1; }
+    .icon-hex-btn { position:relative; width:34px; height:34px; border-radius:9px; background:rgba(15,29,52,0.9); border:1px solid rgba(56,189,248,0.35); font-size:15px; }
+    .icon-hex-btn.notify::after, .hex-nav-btn.alert::after { content:'!'; position:absolute; top:-5px; right:-5px; width:15px; height:15px; border-radius:50%; background:#ef4444; color:#fff; font-size:10px; font-weight:900; display:grid; place-items:center; }
+
+    .home-vignette { position:fixed; inset:0; background:radial-gradient(circle at 50% 60%,transparent 45%,rgba(3,8,18,0.65) 100%); pointer-events:none; z-index:-1; }
+    .home-hero-text { padding:0 22px; margin-top:2dvh; }
+    .hero-kicker { font-size:11px; letter-spacing:2px; color:#fde047; font-weight:800; text-shadow:0 2px 6px #000; }
+    .home-hero-text h1 { font-size:clamp(24px,5vw,44px); font-weight:900; font-style:italic; letter-spacing:2px; text-shadow:0 4px 18px rgba(0,0,0,0.85); }
+    .home-bottom-bar { display:flex; align-items:flex-end; justify-content:space-between; padding:clamp(8px,2dvh,16px) clamp(12px,2.5vw,24px); background:linear-gradient(0deg,rgba(4,10,20,0.85),transparent); }
+    .hex-nav-group { display:flex; gap:clamp(8px,1.5vw,14px); }
+    .hex-nav-btn { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; background:transparent; }
+    .hex-badge { width:clamp(42px,11dvh,54px); height:clamp(42px,11dvh,54px); background:linear-gradient(145deg,#1e293b,#0f172a); border:2px solid rgba(255,255,255,0.25); border-radius:12px; display:grid; place-items:center; font-size:clamp(18px,4.5dvh,22px); box-shadow:0 6px 16px rgba(0,0,0,0.6); transform:skewX(-6deg); }
+    .hex-nav-btn:first-child .hex-badge { background:linear-gradient(145deg,#facc15,#ca8a04); border-color:#fef08a; }
+    .hex-label { font-size:10px; font-weight:800; letter-spacing:0.8px; text-shadow:0 1px 4px #000; }
+    .btn-race-cta { background:linear-gradient(135deg,#bef264,#84cc16); color:#0b1602; font-weight:900; font-style:italic; font-size:clamp(16px,3vw,22px); padding:clamp(10px,2.2dvh,14px) clamp(22px,4vw,38px); border-radius:12px; clip-path:polygon(8% 0,100% 0,92% 100%,0% 100%); box-shadow:0 6px 24px rgba(132,204,22,0.55); letter-spacing:1px; }
+    .btn-race-cta.small { font-size:15px; padding:10px 20px; width:100%; margin-top:8px; }
+
+    .garage-top { background:rgba(6,14,26,0.85); border-bottom:1px solid rgba(56,189,248,0.2); }
+    .btn-back { background:rgba(255,255,255,0.12); padding:6px 12px; border-radius:8px; font-weight:800; font-size:12px; }
+    .garage-tabs { display:flex; gap:6px; }
+    .g-tab { background:rgba(15,29,52,0.75); padding:6px 12px; border-radius:6px; font-size:11px; font-weight:800; color:var(--muted); border:1px solid transparent; }
+    .g-tab.active { color:#fff; border-color:var(--cyan); background:rgba(56,189,248,0.2); }
+    .garage-panel { position:absolute; right:14px; top:clamp(48px,13dvh,58px); width:clamp(250px,34vw,315px); background:rgba(9,18,34,0.88); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.15); border-radius:10px; padding:clamp(8px,1.8dvh,12px); display:flex; flex-direction:column; gap:clamp(5px,1.2dvh,8px); }
+    .gar-car-header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid rgba(255,255,255,0.12); padding-bottom:5px; }
+    .gar-car-header h2 { font-size:clamp(14px,2.2vw,17px); font-weight:900; }
+    .gar-tier { font-size:10px; color:var(--muted); display:flex; gap:8px; }
+    .stars { color:var(--gold); }
+    .gar-max { font-size:10px; font-weight:800; color:var(--cyan); }
+    .stat-list { display:flex; flex-direction:column; gap:clamp(4px,1dvh,7px); }
+    .stat-row { display:flex; flex-direction:column; }
+    .stat-meta { display:flex; justify-content:space-between; font-size:11px; font-weight:700; }
+    .bonus { color:var(--cyan); font-style:normal; margin-left:4px; }
+    .stat-track { position:relative; height:7px; background:rgba(255,255,255,0.12); border-radius:4px; overflow:hidden; display:flex; margin:2px 0; }
+    .bar-base { background:#f8fafc; height:100%; transition:width 0.25s; }
+    .bar-bonus { background:var(--cyan); height:100%; transition:width 0.25s; }
+    .btn-upg { align-self:flex-end; background:rgba(56,189,248,0.16); border:1px solid rgba(56,189,248,0.45); color:#e0f2fe; font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px; }
+    .gar-action-row { display:flex; gap:6px; margin-top:2px; }
+    .btn-race-mini { background:var(--lime); color:#081202; font-weight:900; padding:8px 14px; border-radius:8px; white-space:nowrap; }
+    .garage-strip { display:flex; gap:8px; padding:8px 14px; overflow-x:auto; background:linear-gradient(0deg,rgba(4,10,20,0.92),transparent); max-width:calc(100% - 335px); }
+    .strip-card { min-width:clamp(68px,16dvh,88px); height:clamp(54px,13dvh,66px); background:rgba(18,30,50,0.85); border:2px solid rgba(255,255,255,0.2); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px; font-size:10px; font-weight:800; text-align:center; flex-shrink:0; }
+    .strip-card.active { border-color:var(--gold); box-shadow:0 0 12px rgba(250,204,21,0.5); }
+    .swatch { width:24px; height:24px; border-radius:50%; border:2px solid #fff; margin-bottom:3px; }
+
+    .dark-ui-screen { background:radial-gradient(circle at top right,#0e2444,#050b16 75%); }
+    .cyber-nav { display:flex; align-items:center; justify-content:space-between; padding:8px 18px; background:rgba(4,11,22,0.92); border-bottom:1px solid rgba(56,189,248,0.25); }
+    .cyber-brand { font-weight:900; letter-spacing:1px; font-size:14px; color:var(--cyan); }
+    .cyber-tabs { display:flex; gap:8px; }
+    .c-tab { background:transparent; padding:6px 12px; font-size:12px; font-weight:800; color:var(--muted); border-bottom:2px solid transparent; }
+    .c-tab.active { color:#fff; border-bottom-color:var(--cyan); }
+    .cyber-user { display:flex; align-items:center; gap:7px; font-size:12px; font-weight:700; }
+    .avatar-dot { width:22px; height:22px; border-radius:50%; background:linear-gradient(135deg,#38bdf8,#818cf8); }
+    .cyber-body { flex:1; display:grid; grid-template-columns:1.5fr 1fr; gap:14px; padding:12px 18px; overflow:hidden; }
+    .cyber-left { overflow-y:auto; padding-right:4px; }
+    .cyber-panel { display:none; }
+    .cyber-panel.active { display:block; }
+    .lb-head, .lb-row { display:grid; grid-template-columns:52px 1.2fr 1fr 86px; padding:7px 10px; font-size:12px; align-items:center; }
+    .lb-head { color:var(--muted); font-weight:800; font-size:11px; }
+    .lb-row { background:rgba(15,36,68,0.55); margin-bottom:4px; border-left:3px solid transparent; font-weight:700; }
+    .lb-row.rank-1 { border-left-color:var(--gold); background:rgba(234,179,8,0.14); }
+    .lb-row.rank-2 { border-left-color:#cbd5e1; }
+    .lb-row.rank-3 { border-left-color:#d97706; }
+    .lb-row.me { background:linear-gradient(90deg,rgba(14,165,233,0.45),rgba(15,36,68,0.65)); border-left-color:var(--cyan); box-shadow:0 0 12px rgba(56,189,248,0.25); }
+    .lb-row span:nth-child(3) { color:var(--cyan); }
+    .modes-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .mode-card { background:rgba(15,34,64,0.78); border:1px solid rgba(56,189,248,0.28); border-radius:10px; padding:10px; text-align:left; }
+    .mode-card.selected { border-color:var(--lime); box-shadow:0 0 14px rgba(163,230,53,0.3); background:rgba(25,52,74,0.9); }
+    .mode-card h4 { font-size:13px; font-weight:900; color:#fff; margin-bottom:4px; }
+    .mode-card p { font-size:11px; color:var(--muted); margin-bottom:6px; }
+    .mode-reward { font-size:11px; font-weight:800; color:var(--gold); }
+    .wallet-card { background:rgba(12,28,54,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:14px; }
+    .wallet-card h3 { font-size:14px; color:var(--cyan); margin-bottom:4px; }
+    .muted { font-size:11px; color:var(--muted); }
+    .wallet-balances { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+    .wb-box { background:rgba(6,14,28,0.85); border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:4px; }
+    .wb-box span { font-size:10px; color:var(--muted); font-weight:700; }
+    .wb-box strong { font-size:22px; font-weight:900; }
+    .wb-box.gc strong { color:var(--gold); }
+    .wb-box.cc strong { color:var(--cyan); }
+    .wallet-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .track-card { background:linear-gradient(180deg,rgba(10,26,52,0.92),rgba(5,13,28,0.95)); border:1px solid rgba(56,189,248,0.45); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 0 22px rgba(56,189,248,0.16); }
+    .tc-title { font-size:13px; font-weight:900; text-align:center; letter-spacing:0.8px; }
+    .tc-sub { font-size:10px; color:var(--cyan); text-align:center; margin-bottom:4px; }
+    .tc-map-svg { width:100%; max-height:76px; }
+    .tc-diff { font-size:11px; text-align:center; font-weight:800; color:#e2e8f0; }
+    .tc-diff span { color:var(--cyan); margin-left:4px; }
+    .tc-car-preview { text-align:center; font-size:15px; font-weight:900; font-style:italic; color:var(--gold); padding:4px 0; }
+    .tc-stats-footer { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; border-top:1px solid rgba(255,255,255,0.12); padding-top:6px; }
+    .tc-stats-footer small { display:block; font-size:9px; color:var(--muted); }
+    .tc-stats-footer strong { font-size:15px; color:var(--cyan); }
+
+    .race-screen { padding:10px 14px; }
+    .race-alert { position:absolute; top:22%; left:50%; transform:translate(-50%,-50%) scale(0.9); font-size:clamp(18px,3.6vw,30px); font-weight:900; font-style:italic; color:#fde047; text-shadow:0 3px 14px rgba(0,0,0,0.9),0 0 18px rgba(250,204,21,0.7); opacity:0; transition:opacity 0.2s,transform 0.2s; pointer-events:none; text-align:center; white-space:nowrap; }
+    .race-alert.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    .hud-top-left { position:absolute; top:10px; left:12px; display:flex; flex-direction:column; gap:4px; }
+    .hud-controls-row { display:flex; align-items:center; gap:8px; }
+    .hud-pause-btn { width:34px; height:30px; border-radius:6px; background:rgba(8,18,34,0.8); border:1px solid rgba(255,255,255,0.28); font-size:12px; font-weight:900; }
+    .hud-pos-box { background:linear-gradient(90deg,rgba(234,179,8,0.9),rgba(202,138,4,0.65)); color:#111; font-weight:900; font-size:15px; padding:3px 10px; border-radius:5px; }
+    .hud-pos-box small { font-size:11px; opacity:0.8; }
+    .hud-drift-box { background:rgba(15,23,42,0.75); border-left:3px solid var(--gold); padding:3px 8px; font-size:11px; font-weight:800; width:fit-content; }
+    .hud-standings { display:flex; flex-direction:column; gap:2px; width:175px; }
+    .standing-row { display:grid; grid-template-columns:18px 1fr 42px; font-size:10px; font-weight:800; padding:2px 6px; background:rgba(8,18,36,0.68); border-left:2px solid rgba(255,255,255,0.2); }
+    .standing-row.me { background:rgba(14,165,233,0.65); border-left-color:var(--gold); }
+    .hud-mission-banner { margin-top:2px; font-size:10px; font-weight:800; color:var(--lime); background:rgba(6,14,28,0.75); padding:2px 6px; border-radius:4px; width:fit-content; }
+    .hud-top-right { position:absolute; top:10px; right:12px; display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+    .hud-lap-time { display:flex; gap:6px; }
+    .lap-pill, .time-pill { background:rgba(8,18,36,0.8); border:1px solid rgba(255,255,255,0.2); padding:3px 8px; border-radius:5px; font-size:11px; font-weight:900; }
+    .lap-pill span { color:var(--gold); }
+    .tacho-wrap { position:relative; width:clamp(92px,24dvh,118px); height:clamp(92px,24dvh,118px); }
+    .tacho-svg { width:100%; height:100%; filter:drop-shadow(0 0 10px rgba(56,189,248,0.45)); }
+    .tacho-readout { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding-top:10px; }
+    .tacho-kph { font-size:clamp(20px,5dvh,25px); font-weight:900; line-height:1; }
+    .tacho-unit { font-size:8px; color:var(--cyan); font-weight:800; }
+    .tacho-gear { font-size:12px; font-weight:900; color:var(--gold); margin-top:2px; }
+    .tacho-auto { font-size:8px; color:var(--muted); font-weight:800; }
+    .nos-tag { position:absolute; top:6px; left:-10px; font-size:9px; font-weight:900; color:#22d3ee; text-shadow:0 1px 4px #000; }
+    .hud-bottom-left { position:absolute; bottom:10px; left:12px; display:flex; align-items:flex-end; gap:10px; }
+    .minimap-wrap { position:relative; width:78px; height:78px; background:rgba(6,15,30,0.68); border:1px solid rgba(56,189,248,0.35); border-radius:10px; display:grid; place-items:center; }
+    #minimapCanvas { width:72px; height:72px; }
+    .mirror-btn { position:absolute; top:-12px; right:-8px; width:26px; height:26px; border-radius:6px; background:rgba(15,29,52,0.9); border:1px solid rgba(255,255,255,0.25); font-size:12px; }
+    .steer-pads { display:flex; gap:8px; }
+    .steer-btn { width:clamp(54px,14dvh,66px); height:clamp(54px,14dvh,66px); border-radius:14px; background:rgba(15,30,56,0.72); border:2px solid rgba(56,189,248,0.45); font-size:22px; font-weight:900; box-shadow:0 4px 14px rgba(0,0,0,0.45); }
+    .steer-btn:active, .steer-btn.pressed { background:rgba(56,189,248,0.45); transform:scale(0.95); }
+    .pedal-btn { width:clamp(46px,12dvh,56px); height:clamp(64px,17dvh,80px); border-radius:10px; background:linear-gradient(180deg,#475569,#1e293b); border:2px solid rgba(255,255,255,0.35); display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:6px 4px; font-size:9px; font-weight:900; box-shadow:0 5px 14px rgba(0,0,0,0.6); }
+    .pedal-btn.brake { height:clamp(54px,14dvh,66px); }
+    .pedal-btn:active, .pedal-btn.pressed { transform:translateY(3px) scale(0.96); border-color:var(--cyan); }
+    .pedal-treads { width:75%; height:60%; background:repeating-linear-gradient(180deg,#94a3b8 0 4px,#0f172a 4px 9px); border-radius:3px; }
+    .hud-bottom-right { position:absolute; bottom:10px; right:12px; display:flex; align-items:flex-end; gap:10px; }
+    .nitro-btn { width:clamp(58px,15dvh,68px); height:clamp(58px,15dvh,68px); border-radius:50%; background:radial-gradient(circle at 35% 30%,#f87171,#dc2626 65%,#7f1d1d); border:3px solid #fecaca; font-size:10px; font-weight:900; box-shadow:0 0 18px rgba(239,68,68,0.7); }
+    .nitro-btn:active, .nitro-btn.active { transform:scale(0.93); box-shadow:0 0 26px #38bdf8; border-color:#38bdf8; }
+    .auto-gas-btn { background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.28); padding:5px 8px; border-radius:6px; font-size:9px; font-weight:800; align-self:flex-end; }
+    .auto-gas-btn.on { background:rgba(132,204,22,0.3); border-color:var(--lime); color:var(--lime); }
+    .race-modal { position:fixed; inset:0; background:rgba(3,8,18,0.82); display:none; align-items:center; justify-content:center; z-index:50; }
+    .race-modal.show { display:flex; }
+    .race-modal-box { width:min(380px,90vw); background:#0b182e; border:2px solid var(--cyan); border-radius:14px; padding:18px; text-align:center; box-shadow:0 0 32px var(--cyan-glow); }
+    .race-modal-box h2 { font-size:20px; font-weight:900; margin-bottom:10px; color:var(--gold); }
+    .modal-body { font-size:13px; color:#e2e8f0; margin-bottom:14px; line-height:1.5; }
+    .modal-actions { display:flex; justify-content:center; gap:8px; }
+    .toast { position:fixed; top:14px; left:50%; transform:translateX(-50%) translateY(-20px); background:rgba(10,25,48,0.95); border:1px solid var(--lime); color:#fff; padding:8px 16px; border-radius:8px; font-size:12px; font-weight:800; z-index:200; opacity:0; pointer-events:none; transition:opacity 0.2s,transform 0.2s; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  </style>
 </head>
 <body>
-  <!-- Fullscreen 3D WebGL Canvas (Shared across Home Showcase, 3D Garage & Race) -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- Portrait Orientation Guard for Android -->
   <div id="rotateOverlay" class="rotate-overlay">
     <div class="rotate-box">
       <div class="rotate-icon">📱↻</div>
@@ -22,11 +190,9 @@
     </div>
   </div>
 
-  <!-- ================= SCREEN 1: HOME HUB (Matches Screenshot 4) ================= -->
+  <!-- SCREEN 1: HOME HUB -->
   <section id="screenHome" class="screen active">
     <div class="home-vignette"></div>
-
-    <!-- Top Status & Currency Bar -->
     <header class="top-bar">
       <div class="brand-cluster">
         <div class="logo-badge">FD</div>
@@ -35,58 +201,33 @@
           <div class="player-sub"><span id="homePlayerName">RACER_01</span> • LVL <span id="homeLevel">1</span></div>
         </div>
       </div>
-
       <div class="top-right-cluster">
-        <div class="stat-pill" title="Player Rank">🏆 <span id="homeTrophies">1,250</span></div>
-        <div class="currency-pill cc-pill" title="Cash Coins (CC)">
-          <span class="coin-icon cc">💎</span>
-          <span id="uiCC">0</span>
-        </div>
-        <div class="currency-pill gc-pill" title="Game Coins (GC)">
-          <span class="coin-icon gc">$</span>
-          <span id="uiGC">25</span>
-          <button id="btnOpenWallet" class="plus-btn">+</button>
-        </div>
+        <div class="stat-pill">🏆 <span id="homeTrophies">1,250</span></div>
+        <div class="currency-pill cc-pill"><span class="coin-icon cc">💎</span><span id="uiCC">0</span></div>
+        <div class="currency-pill gc-pill"><span class="coin-icon gc">$</span><span id="uiGC">40</span><button id="btnOpenWallet" class="plus-btn">+</button></div>
         <button id="btnDailyReward" class="icon-hex-btn notify" title="Daily 5 GC">🎁</button>
         <button id="btnOpenLeaderboard" class="icon-hex-btn" title="Leaderboards">📊</button>
         <button id="btnOpenSettings" class="icon-hex-btn" title="Settings">⚙️</button>
       </div>
     </header>
 
-    <!-- Hero Banner Text -->
     <div class="home-hero-text">
       <div class="hero-kicker">STAGE 1 • STREET &amp; HIGHWAY EDITION</div>
       <h1 id="homeCarLabel">APEX GT-R</h1>
     </div>
 
-    <!-- Bottom Hex Navigation + RACE CTA -->
     <footer class="home-bottom-bar">
       <div class="hex-nav-group">
-        <button class="hex-nav-btn" data-nav="shop">
-          <span class="hex-badge">🛒</span>
-          <span class="hex-label">SHOP</span>
-        </button>
-        <button class="hex-nav-btn" data-nav="garage">
-          <span class="hex-badge">🏠</span>
-          <span class="hex-label">GARAGE</span>
-        </button>
-        <button class="hex-nav-btn" data-nav="customise">
-          <span class="hex-badge">🎨</span>
-          <span class="hex-label">CUSTOMISE</span>
-        </button>
-        <button class="hex-nav-btn alert" data-nav="upgrade">
-          <span class="hex-badge">🔧</span>
-          <span class="hex-label">UPGRADE</span>
-        </button>
+        <button class="hex-nav-btn" data-nav="shop"><span class="hex-badge">🛒</span><span class="hex-label">SHOP</span></button>
+        <button class="hex-nav-btn" data-nav="garage"><span class="hex-badge">🏠</span><span class="hex-label">GARAGE</span></button>
+        <button class="hex-nav-btn" data-nav="customise"><span class="hex-badge">🎨</span><span class="hex-label">CUSTOMISE</span></button>
+        <button class="hex-nav-btn alert" data-nav="upgrade"><span class="hex-badge">🔧</span><span class="hex-label">UPGRADE</span></button>
       </div>
-
-      <button id="btnHomeRace" class="btn-race-cta">
-        RACE <span class="arrows">»»</span>
-      </button>
+      <button id="btnHomeRace" class="btn-race-cta">RACE <span class="arrows">»»</span></button>
     </footer>
   </section>
 
-  <!-- ================= SCREEN 2: 3D GARAGE & UPGRADES (Matches Screenshot 3) ================= -->
+  <!-- SCREEN 2: 3D GARAGE -->
   <section id="screenGarage" class="screen">
     <header class="top-bar garage-top">
       <button id="btnGarageBack" class="btn-back">↩ BACK</button>
@@ -98,84 +239,49 @@
       </div>
       <div class="top-right-cluster">
         <div class="currency-pill cc-pill"><span class="coin-icon cc">💎</span><span id="garCC">0</span></div>
-        <div class="currency-pill gc-pill"><span class="coin-icon gc">$</span><span id="garGC">25</span></div>
+        <div class="currency-pill gc-pill"><span class="coin-icon gc">$</span><span id="garGC">40</span></div>
       </div>
     </header>
 
-    <!-- Right-side Car Stats & Upgrades Card -->
     <aside class="garage-panel">
       <div class="gar-car-header">
         <div>
           <h2 id="garCarName">APEX GT-R</h2>
-          <div class="gar-tier">
-            <span id="garCarClass">SPORTS • TIER 1</span>
-            <span id="garStars" class="stars">★★☆</span>
-          </div>
+          <div class="gar-tier"><span id="garCarClass">SPORTS • TIER 1</span><span id="garStars" class="stars">★★☆☆☆</span></div>
         </div>
-        <div class="gar-max">UPGRADE <span id="garUpgradeSum">0</span>/16</div>
+        <div class="gar-max">UPGRADE <span id="garUpgradeSum">0/16</span></div>
       </div>
-
       <div class="stat-list">
         <div class="stat-row" data-stat="drift">
-          <div class="stat-meta">
-            <span>🛞 DRIFT</span>
-            <span><b id="valDrift">100</b><i id="bonusDrift" class="bonus">+0</i></span>
-          </div>
-          <div class="stat-track">
-            <div id="barDriftBase" class="bar-base"></div>
-            <div id="barDriftBonus" class="bar-bonus"></div>
-          </div>
+          <div class="stat-meta"><span>🛞 DRIFT</span><span><b id="valDrift">105</b><i id="bonusDrift" class="bonus">+0</i></span></div>
+          <div class="stat-track"><div id="barDriftBase" class="bar-base"></div><div id="barDriftBonus" class="bar-bonus"></div></div>
           <button class="btn-upg" data-upg="drift">+ UPG (<span id="costDrift">10</span> GC)</button>
         </div>
-
         <div class="stat-row" data-stat="power">
-          <div class="stat-meta">
-            <span>⚡ POWER</span>
-            <span><b id="valPower">200</b><i id="bonusPower" class="bonus">+0</i></span>
-          </div>
-          <div class="stat-track">
-            <div id="barPowerBase" class="bar-base"></div>
-            <div id="barPowerBonus" class="bar-bonus"></div>
-          </div>
-          <button class="btn-upg" data-upg="power">+ UPG (<span id="costPower">12</span> GC)</button>
+          <div class="stat-meta"><span>⚡ POWER</span><span><b id="valPower">195</b><i id="bonusPower" class="bonus">+0</i></span></div>
+          <div class="stat-track"><div id="barPowerBase" class="bar-base"></div><div id="barPowerBonus" class="bar-bonus"></div></div>
+          <button class="btn-upg" data-upg="power">+ UPG (<span id="costPower">10</span> GC)</button>
         </div>
-
         <div class="stat-row" data-stat="armor">
-          <div class="stat-meta">
-            <span>🛡️ ARMOR</span>
-            <span><b id="valArmor">150</b><i id="bonusArmor" class="bonus">+0</i></span>
-          </div>
-          <div class="stat-track">
-            <div id="barArmorBase" class="bar-base"></div>
-            <div id="barArmorBonus" class="bar-bonus"></div>
-          </div>
-          <button class="btn-upg" data-upg="armor">+ UPG (<span id="costArmor">8</span> GC)</button>
+          <div class="stat-meta"><span>🛡️ ARMOR</span><span><b id="valArmor">160</b><i id="bonusArmor" class="bonus">+0</i></span></div>
+          <div class="stat-track"><div id="barArmorBase" class="bar-base"></div><div id="barArmorBonus" class="bar-bonus"></div></div>
+          <button class="btn-upg" data-upg="armor">+ UPG (<span id="costArmor">10</span> GC)</button>
         </div>
-
         <div class="stat-row" data-stat="nitro">
-          <div class="stat-meta">
-            <span>🔥 NITRO</span>
-            <span><b id="valNitro">100</b><i id="bonusNitro" class="bonus">+0</i></span>
-          </div>
-          <div class="stat-track">
-            <div id="barNitroBase" class="bar-base"></div>
-            <div id="barNitroBonus" class="bar-bonus"></div>
-          </div>
+          <div class="stat-meta"><span>🔥 NITRO</span><span><b id="valNitro">105</b><i id="bonusNitro" class="bonus">+0</i></span></div>
+          <div class="stat-track"><div id="barNitroBase" class="bar-base"></div><div id="barNitroBonus" class="bar-bonus"></div></div>
           <button class="btn-upg" data-upg="nitro">+ UPG (<span id="costNitro">10</span> GC)</button>
         </div>
       </div>
-
       <div class="gar-action-row">
         <button id="btnBuyOrSelectCar" class="btn-lime full">SELECTED ✓</button>
         <button id="btnGarageRace" class="btn-race-mini">RACE »</button>
       </div>
     </aside>
-
-    <!-- Bottom Selector Strip (Cars / Rims / Paints) -->
     <div id="garageStrip" class="garage-strip"></div>
   </section>
 
-  <!-- ================= SCREEN 3: LEADERBOARD & MODES (Matches Screenshot 2) ================= -->
+  <!-- SCREEN 3: LEADERBOARD & MODES -->
   <section id="screenLeaderboard" class="screen dark-ui-screen">
     <nav class="cyber-nav">
       <div class="cyber-brand">✦ FURIOUS DRIVE</div>
@@ -185,35 +291,21 @@
         <button class="c-tab active" data-ctab="leaderboard">LEADERBOARD</button>
         <button class="c-tab" data-ctab="wallet">WALLET</button>
       </div>
-      <div class="cyber-user">
-        <span class="avatar-dot"></span>
-        <span id="lbPlayerName">RACER_01</span>
-      </div>
+      <div class="cyber-user"><span class="avatar-dot"></span><span id="lbPlayerName">RACER_01</span></div>
     </nav>
-
     <div class="cyber-body">
-      <!-- Left Column: Leaderboard OR Mode Select -->
       <div class="cyber-left">
-        <!-- Leaderboard Table -->
         <div id="panelLeaderboard" class="cyber-panel active">
-          <div class="lb-head">
-            <span>RANK</span><span>PLAYER</span><span>CAR</span><span>TIME</span>
-          </div>
+          <div class="lb-head"><span>RANK</span><span>PLAYER</span><span>CAR</span><span>TIME</span></div>
           <div id="lbRows" class="lb-rows"></div>
         </div>
-
-        <!-- Game Modes Grid -->
-        <div id="panelModes" class="cyber-panel">
-          <div class="modes-grid" id="modesGrid"></div>
-        </div>
-
-        <!-- Wallet / Daily 5 GC Preview (Connects to Server in Stage 3) -->
+        <div id="panelModes" class="cyber-panel"><div class="modes-grid" id="modesGrid"></div></div>
         <div id="panelWallet" class="cyber-panel">
           <div class="wallet-card">
             <h3>PLAYER WALLET (STAGE 1 LOCAL PREVIEW)</h3>
             <p class="muted">Account login, server-verified GC/CC, redemption codes &amp; withdrawals connect in Stages 3–4.</p>
             <div class="wallet-balances">
-              <div class="wb-box gc"><span>GAME COINS (GC)</span><strong id="wGC">25</strong></div>
+              <div class="wb-box gc"><span>GAME COINS (GC)</span><strong id="wGC">40</strong></div>
               <div class="wb-box cc"><span>CASH COINS (CC)</span><strong id="wCC">0</strong></div>
             </div>
             <div class="wallet-actions">
@@ -223,14 +315,11 @@
           </div>
         </div>
       </div>
-
-      <!-- Right Column: Track & Player Card -->
       <aside class="track-card">
         <div class="tc-title" id="tcTrackName">COASTAL APEX HIGHWAY</div>
         <div class="tc-sub" id="tcTrackLoc">SUNSET BAY CIRCUIT</div>
         <svg class="tc-map-svg" viewBox="0 0 220 90">
-          <path d="M22,65 C15,25 65,12 105,28 C135,40 165,10 198,26 C214,35 204,76 168,72 C132,68 118,52 84,66 C56,78 28,82 22,65 Z"
-                fill="none" stroke="#38bdf8" stroke-width="5" stroke-linejoin="round" />
+          <path d="M22,65 C15,25 65,12 105,28 C135,40 165,10 198,26 C214,35 204,76 168,72 C132,68 118,52 84,66 C56,78 28,82 22,65 Z" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linejoin="round" />
           <circle cx="22" cy="65" r="5" fill="#facc15" />
         </svg>
         <div class="tc-diff">DIFFICULTY <span id="tcStars">★★★☆☆</span></div>
@@ -245,12 +334,9 @@
     </div>
   </section>
 
-  <!-- ================= SCREEN 4: IN-RACE 3D HUD (Matches Screenshot 1) ================= -->
+  <!-- SCREEN 4: IN-RACE 3D HUD -->
   <section id="screenRace" class="screen race-screen">
-    <!-- Dynamic Center Popups (Speedtrap / Drift / Near Miss) -->
     <div id="raceAlert" class="race-alert"></div>
-
-    <!-- Top-Left: Pause, POS, Drift Points, Live Standings -->
     <div class="hud-top-left">
       <div class="hud-controls-row">
         <button id="btnPauseRace" class="hud-pause-btn">❚❚</button>
@@ -260,26 +346,17 @@
       <div id="hudStandings" class="hud-standings"></div>
       <div id="hudMissionBanner" class="hud-mission-banner"></div>
     </div>
-
-    <!-- Top-Right: Lap, Timer, NOS Gauge + Circular Speedometer -->
     <div class="hud-top-right">
       <div class="hud-lap-time">
         <div class="lap-pill">LAP <span id="hudLap">1</span>/<span id="hudTotalLaps">2</span></div>
         <div class="time-pill">TIME <span id="hudTime">00:00.00</span></div>
       </div>
-
       <div class="tacho-wrap">
         <svg class="tacho-svg" viewBox="0 0 160 160">
-          <!-- Outer NOS Arc -->
           <circle cx="80" cy="80" r="72" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7" />
-          <circle id="nosArc" cx="80" cy="80" r="72" fill="none" stroke="#22d3ee" stroke-width="7"
-                  stroke-dasharray="452" stroke-dashoffset="0" stroke-linecap="round"
-                  transform="rotate(135 80 80)" />
-          <!-- Dial Face -->
-          <circle cx="80" cy="80" r="62" fill="rgba(5, 13, 25, 0.86)" stroke="#38bdf8" stroke-width="2" />
-          <!-- Redline Arc -->
+          <circle id="nosArc" cx="80" cy="80" r="72" fill="none" stroke="#22d3ee" stroke-width="7" stroke-dasharray="452" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(135 80 80)" />
+          <circle cx="80" cy="80" r="62" fill="rgba(5,13,25,0.86)" stroke="#38bdf8" stroke-width="2" />
           <path d="M 118 38 A 56 56 0 0 1 130 105" fill="none" stroke="#ef4444" stroke-width="4" />
-          <!-- Needle -->
           <line id="rpmNeedle" x1="80" y1="80" x2="80" y2="28" stroke="#ff3b3b" stroke-width="3" stroke-linecap="round" />
           <circle cx="80" cy="80" r="6" fill="#e2e8f0" />
         </svg>
@@ -292,36 +369,16 @@
         <div class="nos-tag">NOS</div>
       </div>
     </div>
-
-    <!-- Bottom-Left: Track Minimap + Steering Left/Right + Brake -->
     <div class="hud-bottom-left">
-      <div class="minimap-wrap">
-        <canvas id="minimapCanvas" width="96" height="96"></canvas>
-        <button id="btnRearCam" class="mirror-btn" title="Rear View">🪞</button>
-      </div>
-      <div class="steer-pads">
-        <button id="btnSteerLeft" class="steer-btn">◀</button>
-        <button id="btnSteerRight" class="steer-btn">▶</button>
-      </div>
-      <button id="btnBrake" class="pedal-btn brake" title="Brake">
-        <div class="pedal-treads"></div>
-        <span>BRAKE</span>
-      </button>
+      <div class="minimap-wrap"><canvas id="minimapCanvas" width="96" height="96"></canvas><button id="btnRearCam" class="mirror-btn">🪞</button></div>
+      <div class="steer-pads"><button id="btnSteerLeft" class="steer-btn">◀</button><button id="btnSteerRight" class="steer-btn">▶</button></div>
+      <button id="btnBrake" class="pedal-btn brake"><div class="pedal-treads"></div><span>BRAKE</span></button>
     </div>
-
-    <!-- Bottom-Right: Nitrous Button + Gas Pedal + Auto Gas -->
     <div class="hud-bottom-right">
-      <button id="btnNitro" class="nitro-btn">
-        <span>NITROUS</span>
-      </button>
-      <button id="btnGas" class="pedal-btn gas" title="Accelerate">
-        <div class="pedal-treads"></div>
-        <span>GAS</span>
-      </button>
+      <button id="btnNitro" class="nitro-btn"><span>NITROUS</span></button>
+      <button id="btnGas" class="pedal-btn gas"><div class="pedal-treads"></div><span>GAS</span></button>
       <button id="btnAutoGas" class="auto-gas-btn">AUTO GAS: OFF</button>
     </div>
-
-    <!-- Pause / Finish Modal -->
     <div id="raceModal" class="race-modal">
       <div class="race-modal-box">
         <h2 id="modalTitle">RACE PAUSED</h2>
@@ -335,14 +392,9 @@
     </div>
   </section>
 
-  <!-- Toast Notification -->
   <div id="toast" class="toast"></div>
 
-  <!-- Three.js r147 Global Build (Works smoothly on all Android browsers & editors) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-  <script src="src/data.js"></script>
-  <script src="src/audio.js"></script>
-  <script src="src/cars3d.js"></script>
-  <script src="src/engine.js"></script>
-</body>
-</html>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script>
