@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>FURIOUS DRIVE — 3D Racing</title>
+  <link rel="stylesheet" href="styles/game.css" />
+</head>
+<body>
+  <!-- Fullscreen 3D WebGL Canvas (Shared across Home Showcase, 3D Garage & Race) -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Portrait Orientation Guard for Android -->
+  <div id="rotateOverlay" class="rotate-overlay">
+    <div class="rotate-box">
+      <div class="rotate-icon">📱↻</div>
+      <h2>ROTATE TO LANDSCAPE</h2>
+      <p>FURIOUS DRIVE is built for horizontal racing controls.</p>
+      <button id="btnForceLandscape" class="btn-lime">ENTER FULLSCREEN LANDSCAPE</button>
+    </div>
+  </div>
+
+  <!-- ================= SCREEN 1: HOME HUB (Matches Screenshot 4) ================= -->
+  <section id="screenHome" class="screen active">
+    <div class="home-vignette"></div>
+
+    <!-- Top Status & Currency Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <div class="logo-badge">FD</div>
+        <div>
+          <div class="game-title">FURIOUS DRIVE</div>
+          <div class="player-sub"><span id="homePlayerName">RACER_01</span> • LVL <span id="homeLevel">1</span></div>
+        </div>
+      </div>
+
+      <div class="top-right-cluster">
+        <div class="stat-pill" title="Player Rank">🏆 <span id="homeTrophies">1,250</span></div>
+        <div class="currency-pill cc-pill" title="Cash Coins (CC)">
+          <span class="coin-icon cc">💎</span>
+          <span id="uiCC">0</span>
+        </div>
+        <div class="currency-pill gc-pill" title="Game Coins (GC)">
+          <span class="coin-icon gc">$</span>
+          <span id="uiGC">25</span>
+          <button id="btnOpenWallet" class="plus-btn">+</button>
+        </div>
+        <button id="btnDailyReward" class="icon-hex-btn notify" title="Daily 5 GC">🎁</button>
+        <button id="btnOpenLeaderboard" class="icon-hex-btn" title="Leaderboards">📊</button>
+        <button id="btnOpenSettings" class="icon-hex-btn" title="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Hero Banner Text -->
+    <div class="home-hero-text">
+      <div class="hero-kicker">STAGE 1 • STREET &amp; HIGHWAY EDITION</div>
+      <h1 id="homeCarLabel">APEX GT-R</h1>
+    </div>
+
+    <!-- Bottom Hex Navigation + RACE CTA -->
+    <footer class="home-bottom-bar">
+      <div class="hex-nav-group">
+        <button class="hex-nav-btn" data-nav="shop">
+          <span class="hex-badge">🛒</span>
+          <span class="hex-label">SHOP</span>
+        </button>
+        <button class="hex-nav-btn" data-nav="garage">
+          <span class="hex-badge">🏠</span>
+          <span class="hex-label">GARAGE</span>
+        </button>
+        <button class="hex-nav-btn" data-nav="customise">
+          <span class="hex-badge">🎨</span>
+          <span class="hex-label">CUSTOMISE</span>
+        </button>
+        <button class="hex-nav-btn alert" data-nav="upgrade">
+          <span class="hex-badge">🔧</span>
+          <span class="hex-label">UPGRADE</span>
+        </button>
+      </div>
+
+      <button id="btnHomeRace" class="btn-race-cta">
+        RACE <span class="arrows">»»</span>
+      </button>
+    </footer>
+  </section>
+
+  <!-- ================= SCREEN 2: 3D GARAGE & UPGRADES (Matches Screenshot 3) ================= -->
+  <section id="screenGarage" class="screen">
+    <header class="top-bar garage-top">
+      <button id="btnGarageBack" class="btn-back">↩ BACK</button>
+      <div class="garage-tabs">
+        <button class="g-tab active" data-gtab="cars">CARS</button>
+        <button class="g-tab" data-gtab="upgrade">UPGRADES</button>
+        <button class="g-tab" data-gtab="rims">RIMS</button>
+        <button class="g-tab" data-gtab="paint">PAINT</button>
+      </div>
+      <div class="top-right-cluster">
+        <div class="currency-pill cc-pill"><span class="coin-icon cc">💎</span><span id="garCC">0</span></div>
+        <div class="currency-pill gc-pill"><span class="coin-icon gc">$</span><span id="garGC">25</span></div>
+      </div>
+    </header>
+
+    <!-- Right-side Car Stats & Upgrades Card -->
+    <aside class="garage-panel">
+      <div class="gar-car-header">
+        <div>
+          <h2 id="garCarName">APEX GT-R</h2>
+          <div class="gar-tier">
+            <span id="garCarClass">SPORTS • TIER 1</span>
+            <span id="garStars" class="stars">★★☆</span>
+          </div>
+        </div>
+        <div class="gar-max">UPGRADE <span id="garUpgradeSum">0</span>/16</div>
+      </div>
+
+      <div class="stat-list">
+        <div class="stat-row" data-stat="drift">
+          <div class="stat-meta">
+            <span>🛞 DRIFT</span>
+            <span><b id="valDrift">100</b><i id="bonusDrift" class="bonus">+0</i></span>
+          </div>
+          <div class="stat-track">
+            <div id="barDriftBase" class="bar-base"></div>
+            <div id="barDriftBonus" class="bar-bonus"></div>
+          </div>
+          <button class="btn-upg" data-upg="drift">+ UPG (<span id="costDrift">10</span> GC)</button>
+        </div>
+
+        <div class="stat-row" data-stat="power">
+          <div class="stat-meta">
+            <span>⚡ POWER</span>
+            <span><b id="valPower">200</b><i id="bonusPower" class="bonus">+0</i></span>
+          </div>
+          <div class="stat-track">
+            <div id="barPowerBase" class="bar-base"></div>
+            <div id="barPowerBonus" class="bar-bonus"></div>
+          </div>
+          <button class="btn-upg" data-upg="power">+ UPG (<span id="costPower">12</span> GC)</button>
+        </div>
+
+        <div class="stat-row" data-stat="armor">
+          <div class="stat-meta">
+            <span>🛡️ ARMOR</span>
+            <span><b id="valArmor">150</b><i id="bonusArmor" class="bonus">+0</i></span>
+          </div>
+          <div class="stat-track">
+            <div id="barArmorBase" class="bar-base"></div>
+            <div id="barArmorBonus" class="bar-bonus"></div>
+          </div>
+          <button class="btn-upg" data-upg="armor">+ UPG (<span id="costArmor">8</span> GC)</button>
+        </div>
+
+        <div class="stat-row" data-stat="nitro">
+          <div class="stat-meta">
+            <span>🔥 NITRO</span>
+            <span><b id="valNitro">100</b><i id="bonusNitro" class="bonus">+0</i></span>
+          </div>
+          <div class="stat-track">
+            <div id="barNitroBase" class="bar-base"></div>
+            <div id="barNitroBonus" class="bar-bonus"></div>
+          </div>
+          <button class="btn-upg" data-upg="nitro">+ UPG (<span id="costNitro">10</span> GC)</button>
+        </div>
+      </div>
+
+      <div class="gar-action-row">
+        <button id="btnBuyOrSelectCar" class="btn-lime full">SELECTED ✓</button>
+        <button id="btnGarageRace" class="btn-race-mini">RACE »</button>
+      </div>
+    </aside>
+
+    <!-- Bottom Selector Strip (Cars / Rims / Paints) -->
+    <div id="garageStrip" class="garage-strip"></div>
+  </section>
+
+  <!-- ================= SCREEN 3: LEADERBOARD & MODES (Matches Screenshot 2) ================= -->
+  <section id="screenLeaderboard" class="screen dark-ui-screen">
+    <nav class="cyber-nav">
+      <div class="cyber-brand">✦ FURIOUS DRIVE</div>
+      <div class="cyber-tabs">
+        <button class="c-tab" data-ctab="home">HOME</button>
+        <button class="c-tab" data-ctab="modes">GAME MODES</button>
+        <button class="c-tab active" data-ctab="leaderboard">LEADERBOARD</button>
+        <button class="c-tab" data-ctab="wallet">WALLET</button>
+      </div>
+      <div class="cyber-user">
+        <span class="avatar-dot"></span>
+        <span id="lbPlayerName">RACER_01</span>
+      </div>
+    </nav>
+
+    <div class="cyber-body">
+      <!-- Left Column: Leaderboard OR Mode Select -->
+      <div class="cyber-left">
+        <!-- Leaderboard Table -->
+        <div id="panelLeaderboard" class="cyber-panel active">
+          <div class="lb-head">
+            <span>RANK</span><span>PLAYER</span><span>CAR</span><span>TIME</span>
+          </div>
+          <div id="lbRows" class="lb-rows"></div>
+        </div>
+
+        <!-- Game Modes Grid -->
+        <div id="panelModes" class="cyber-panel">
+          <div class="modes-grid" id="modesGrid"></div>
+        </div>
+
+        <!-- Wallet / Daily 5 GC Preview (Connects to Server in Stage 3) -->
+        <div id="panelWallet" class="cyber-panel">
+          <div class="wallet-card">
+            <h3>PLAYER WALLET (STAGE 1 LOCAL PREVIEW)</h3>
+            <p class="muted">Account login, server-verified GC/CC, redemption codes &amp; withdrawals connect in Stages 3–4.</p>
+            <div class="wallet-balances">
+              <div class="wb-box gc"><span>GAME COINS (GC)</span><strong id="wGC">25</strong></div>
+              <div class="wb-box cc"><span>CASH COINS (CC)</span><strong id="wCC">0</strong></div>
+            </div>
+            <div class="wallet-actions">
+              <button id="btnClaimDaily" class="btn-lime">CLAIM DAILY +5 GC</button>
+              <span id="dailyStatus" class="muted">Ready to claim!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Track & Player Card -->
+      <aside class="track-card">
+        <div class="tc-title" id="tcTrackName">COASTAL APEX HIGHWAY</div>
+        <div class="tc-sub" id="tcTrackLoc">SUNSET BAY CIRCUIT</div>
+        <svg class="tc-map-svg" viewBox="0 0 220 90">
+          <path d="M22,65 C15,25 65,12 105,28 C135,40 165,10 198,26 C214,35 204,76 168,72 C132,68 118,52 84,66 C56,78 28,82 22,65 Z"
+                fill="none" stroke="#38bdf8" stroke-width="5" stroke-linejoin="round" />
+          <circle cx="22" cy="65" r="5" fill="#facc15" />
+        </svg>
+        <div class="tc-diff">DIFFICULTY <span id="tcStars">★★★☆☆</span></div>
+        <div class="tc-car-preview" id="tcCarName">APEX GT-R</div>
+        <div class="tc-stats-footer">
+          <div><small>BEST POS</small><strong id="tcBestPos">#1</strong></div>
+          <div><small>LEVEL</small><strong id="tcLevel">1</strong></div>
+          <div><small>XP</small><strong id="tcXP">+0</strong></div>
+        </div>
+        <button id="btnStartSelectedMode" class="btn-race-cta small">RACE NOW »»</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 4: IN-RACE 3D HUD (Matches Screenshot 1) ================= -->
+  <section id="screenRace" class="screen race-screen">
+    <!-- Dynamic Center Popups (Speedtrap / Drift / Near Miss) -->
+    <div id="raceAlert" class="race-alert"></div>
+
+    <!-- Top-Left: Pause, POS, Drift Points, Live Standings -->
+    <div class="hud-top-left">
+      <div class="hud-controls-row">
+        <button id="btnPauseRace" class="hud-pause-btn">❚❚</button>
+        <div class="hud-pos-box">POS <span id="hudPos">1</span><small>/4</small></div>
+      </div>
+      <div class="hud-drift-box">DRIFT POINT <span id="hudDriftPts">0</span></div>
+      <div id="hudStandings" class="hud-standings"></div>
+      <div id="hudMissionBanner" class="hud-mission-banner"></div>
+    </div>
+
+    <!-- Top-Right: Lap, Timer, NOS Gauge + Circular Speedometer -->
+    <div class="hud-top-right">
+      <div class="hud-lap-time">
+        <div class="lap-pill">LAP <span id="hudLap">1</span>/<span id="hudTotalLaps">2</span></div>
+        <div class="time-pill">TIME <span id="hudTime">00:00.00</span></div>
+      </div>
+
+      <div class="tacho-wrap">
+        <svg class="tacho-svg" viewBox="0 0 160 160">
+          <!-- Outer NOS Arc -->
+          <circle cx="80" cy="80" r="72" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7" />
+          <circle id="nosArc" cx="80" cy="80" r="72" fill="none" stroke="#22d3ee" stroke-width="7"
+                  stroke-dasharray="452" stroke-dashoffset="0" stroke-linecap="round"
+                  transform="rotate(135 80 80)" />
+          <!-- Dial Face -->
+          <circle cx="80" cy="80" r="62" fill="rgba(5, 13, 25, 0.86)" stroke="#38bdf8" stroke-width="2" />
+          <!-- Redline Arc -->
+          <path d="M 118 38 A 56 56 0 0 1 130 105" fill="none" stroke="#ef4444" stroke-width="4" />
+          <!-- Needle -->
+          <line id="rpmNeedle" x1="80" y1="80" x2="80" y2="28" stroke="#ff3b3b" stroke-width="3" stroke-linecap="round" />
+          <circle cx="80" cy="80" r="6" fill="#e2e8f0" />
+        </svg>
+        <div class="tacho-readout">
+          <div id="hudSpeed" class="tacho-kph">0</div>
+          <div class="tacho-unit">KPH</div>
+          <div id="hudGear" class="tacho-gear">1</div>
+          <div class="tacho-auto">AUTO</div>
+        </div>
+        <div class="nos-tag">NOS</div>
+      </div>
+    </div>
+
+    <!-- Bottom-Left: Track Minimap + Steering Left/Right + Brake -->
+    <div class="hud-bottom-left">
+      <div class="minimap-wrap">
+        <canvas id="minimapCanvas" width="96" height="96"></canvas>
+        <button id="btnRearCam" class="mirror-btn" title="Rear View">🪞</button>
+      </div>
+      <div class="steer-pads">
+        <button id="btnSteerLeft" class="steer-btn">◀</button>
+        <button id="btnSteerRight" class="steer-btn">▶</button>
+      </div>
+      <button id="btnBrake" class="pedal-btn brake" title="Brake">
+        <div class="pedal-treads"></div>
+        <span>BRAKE</span>
+      </button>
+    </div>
+
+    <!-- Bottom-Right: Nitrous Button + Gas Pedal + Auto Gas -->
+    <div class="hud-bottom-right">
+      <button id="btnNitro" class="nitro-btn">
+        <span>NITROUS</span>
+      </button>
+      <button id="btnGas" class="pedal-btn gas" title="Accelerate">
+        <div class="pedal-treads"></div>
+        <span>GAS</span>
+      </button>
+      <button id="btnAutoGas" class="auto-gas-btn">AUTO GAS: OFF</button>
+    </div>
+
+    <!-- Pause / Finish Modal -->
+    <div id="raceModal" class="race-modal">
+      <div class="race-modal-box">
+        <h2 id="modalTitle">RACE PAUSED</h2>
+        <div id="modalBody" class="modal-body"></div>
+        <div class="modal-actions">
+          <button id="btnModalResume" class="btn-lime">RESUME</button>
+          <button id="btnModalRestart" class="btn-cyan">RESTART</button>
+          <button id="btnModalQuit" class="btn-dark">HOME</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Three.js r147 Global Build (Works smoothly on all Android browsers & editors) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/cars3d.js"></script>
+  <script src="src/engine.js"></script>
+</body>
+</html>
